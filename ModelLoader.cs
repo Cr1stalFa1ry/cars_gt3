@@ -27,13 +27,13 @@ public class ModelLoader
         return scene;
     }
 
-    // public void Dispose()
-    // {
-    //     _importer.Dispose();
-    // }
+    public void Dispose()
+    {
+        _importer.Dispose();
+    }
 
-    // ~ModelLoader()
-    // {
-    //     Dispose();
-    // }
+    ~ModelLoader()
+    {
+        Dispose();
+    }
 }

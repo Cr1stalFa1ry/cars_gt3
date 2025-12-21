@@ -59,7 +59,7 @@ public class Grid
         _shaderProgram = ShaderProgramProvider.CreateProgram(vertexShader, fragmentShader);
     }
     
-    public void Render(Matrix4 projection, Matrix4 view, Matrix4 model)
+    public void Draw(Matrix4 projection, Matrix4 view, Matrix4 model)
     {
         GL.UseProgram(_shaderProgram);
         

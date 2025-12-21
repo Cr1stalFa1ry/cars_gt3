@@ -35,3 +35,4 @@ C:\Users\User\Desktop\CS\GameDev\OpenGl\курсовая работа\obj\Debug\
 C:\Users\User\Desktop\CS\GameDev\OpenGl\курсовая работа\obj\Debug\net9.0\________.22E954A0.Up2Date
 C:\Users\User\Desktop\CS\GameDev\OpenGl\курсовая работа\bin\Debug\net9.0\CjClutter.ObjLoader.Loader.dll
 C:\Users\User\Desktop\CS\GameDev\OpenGl\курсовая работа\bin\Debug\net9.0\SixLabors.ImageSharp.dll
+C:\Users\User\Desktop\CS\GameDev\OpenGl\курсовая работа\obj\Debug\net9.0\курсовая работа.sourcelink.json

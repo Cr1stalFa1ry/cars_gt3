@@ -17,7 +17,6 @@ struct Material
 };
 
 uniform Material material1;
-uniform Material material2;
 
 struct DirLight
 {
@@ -143,24 +142,18 @@ vec3 CalcSpotLight (SpotLight light, Material material, vec3 normal, vec3 fragPo
     return result;
 }
 
-uniform int materialIndex;
 
 void main()
 {
+    vec4 texColor = texture(uTexture, TexCoord);
+    if(texColor.a < 0.1 )
+        discard;
+
     vec3 norm = normalize(normal);
 
     vec3 viewDir = normalize(campos - f_pos);
 
-    Material material;
-
-    if(materialIndex == 0) 
-    {
-        material = material1;
-    } 
-    else 
-    {
-        material = material2;
-    }
+    Material material = material1;
 
     vec3 result = CalcDirLight(lights.dirLight, material, norm, viewDir);
 
@@ -170,5 +163,5 @@ void main()
     for(int i = 0; i < lights.numSLights; i++)
         result += CalcSpotLight(lights.spotLights[i], material, norm, f_pos, viewDir);
 
-    FragColor = vec4(result, 1.0);
+    FragColor = vec4(result * texColor.rgb, texColor.a) ;
 }
