@@ -1,24 +1,13 @@
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using OpenTK.Graphics.OpenGL4;
-using System.IO;
 
 public class TextureLoader
 {
-    // для обычных файлов
     public static int LoadTexture(string path)
     {
         if (!File.Exists(path)) throw new FileNotFoundException(path);
         using (var image = Image.Load<Rgba32>(path))
-        {
-            return Upload(image);
-        }
-    }
-
-    // для byte array
-    public static int LoadTextureFromMemory(byte[] data)
-    {
-        using (var image = Image.Load<Rgba32>(data))
         {
             return Upload(image);
         }

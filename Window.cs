@@ -4,28 +4,32 @@ using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 using Loader;
-// Убедитесь, что у вас есть using для вашей папки с классами Model/Mesh
-// using YourProjectName.Models; 
+using System.Diagnostics;
 
 namespace LabWindow;
 
 class Lab6Window : GameWindow
 {
+    // Вспомогательные объекты
     private Grid? _grid = null;
     private Camera _camera;
     private ShaderLoader _loader;
     
-    // Используем нашу новую модель
+    // Модели
     private Model? _model1;
-    //private Model? _model2;
-    //private Model? _model3;
+    private Model? _model2;
+    private Model? _model3;
+    //private Model? _model4;
+    //private Model? _model5;
     
     // пути к моделям
     private const string path_to_ferrari_296 = "models/ferrari_gltf/ferrari__296_gt3_20_lives_nd_verstappen_com.gltf";
     private const string path_to_mclaren_720s = "models/mclaren_720s_gltf/2019_mclaren_720s_gt3.gltf";
     private const string path_to_mercedes_clk = "models/mercedes-benz_clk_lm_ams2.glb";
+    private const string path_to_toyota_gr_supra = "models/toyota_supra_gltf/toyota_gr_supra_gt_gt300.gltf";
+    private const string path_to_ford_mustang = "models/ford_mustang_gltf/ford_gt3_10livis.gltf";
 
-
+    // 
     private int _shaderProgram;
 
     // Матрицы
@@ -35,27 +39,28 @@ class Lab6Window : GameWindow
     private Matrix4 _projectionMatGrid;
     private Matrix4 _modelMatGrid;
     
-    // Локации uniform-ов
+    // 
     private int _locProjectionMat;
     private int _locModelMat;
     private int _locViewMat;
 
+    //
     private float _deltaTime;
     private float _fov = 25.0f;
 
     // Параметры модели
     private float _modelXPosition = 0f;
-    private float _modelYPosition = 0f;
-    private float _modelZPosition = -5f;
-    private float _modelXRotation = 0f;
+    private float _modelYPosition = -9f;
+    private float _modelZPosition = -5.0f;
+    private float _modelXRotation = 90f;
     private float _modelYRotation = 0f;
     private float _modelZRotation = 0f;
 
-    private float _gridYPosition = -9f;
+    private float _gridYPosition = -9.0f;
 
     // Свет
     private float _pointLightXPosition = 0.0f;
-    private float _pointLightYPosition = 5.0f;
+    private float _pointLightYPosition = -6.0f;
     private float _pointLightZPosition = -5.0f;
 
     private float _task = 0f;
@@ -76,20 +81,25 @@ class Lab6Window : GameWindow
         GL.Enable(EnableCap.Blend);
         GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
 
-        _grid = new Grid(200, 10.0f);
+        _grid = new Grid(200, 3.0f);
 
-        // Компиляция шейдеров
         _shaderProgram = ShaderProgramProvider.CreateProgram(
             _loader.ReadShaderFile("vec.glsl"),
             _loader.ReadShaderFile("frag.frag")
         );
 
-        // Инициализация модели (теперь она сама загружает текстуры и создает буферы)
+        // Инициализация моделей
         try 
         {
-            _model1 = new Model(path_to_ferrari_296);
-            //_model2 = new Model(path_to_mclaren_720s);
-            //_model3 = new Model(path_to_mercedes_clk);
+            var sw = Stopwatch.StartNew();
+            _model1 = Model.CreateModel(path_to_ferrari_296);
+            // _model2 = Model.CreateModel(path_to_toyota_gr_supra);
+            // _model3 = Model.CreateModel(path_to_ford_mustang);
+            //_model4 = Model.CreateModel(path_to_toyota_gr_supra);
+            //_model5 = Model.CreateModel(path_to_ford_mustang);
+
+            sw.Stop();
+            Console.WriteLine($"Время загрузки всех моделей: {sw.Elapsed.TotalSeconds} с");
         }
         catch (Exception ex)
         {
@@ -105,12 +115,11 @@ class Lab6Window : GameWindow
 
         _deltaTime = (float)args.Time;
 
-        // 1. Отрисовка сетки (Grid)
         _projectionMatGrid = Matrix4.CreatePerspectiveFieldOfView(
             MathHelper.DegreesToRadians(_fov),
             (float)Size.X / Size.Y,
-            3f,
-            400f
+            0.1f, // повторить что это такое
+            400f // это тоже
         );
 
         _modelMatGrid = Matrix4.Identity
@@ -122,18 +131,16 @@ class Lab6Window : GameWindow
         if (_grid != null)
             _grid.Draw(_projectionMatGrid, _viewMat, _modelMatGrid);
 
-        // 2. Отрисовка модели
         GL.UseProgram(_shaderProgram);
 
-        // Настройка матриц для модели
         _projectionMat = Matrix4.CreatePerspectiveFieldOfView(
                 MathHelper.DegreesToRadians(_fov),
                 (float)Size.X / Size.Y,
-                0.1f, 400f // Изменил Near plane на 0.1f, чтобы не обрезало модель вблизи
+                0.1f, 400f
             );
 
         _modelMat = Matrix4.Identity
-                    * Matrix4.CreateScale(0.8f) // Можно увеличить, если модель слишком маленькая
+                    * Matrix4.CreateScale(1f)
                     * Matrix4.CreateRotationZ(MathHelper.DegreesToRadians(_modelZRotation))
                     * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(_modelYRotation))
                     * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
@@ -148,7 +155,7 @@ class Lab6Window : GameWindow
         GL.UniformMatrix4(_locViewMat, false, ref _viewMat);
 
         // Инициализация uniform переменных для освещения
-        InitUniformVariables();
+        InitLights();
 
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "uTexture"), 0);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "uNormalMap"), 1);
@@ -159,15 +166,35 @@ class Lab6Window : GameWindow
             _model1.Draw();
         }
 
+        // _modelMat = Matrix4.Identity 
+        //             * Matrix4.CreateScale(1f)
+        //             * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
+        //             * Matrix4.CreateTranslation(0 + 5.0f, -9f, -5.0f);
+        
+        // GL.UniformMatrix4(GL.GetUniformLocation(_shaderProgram, "uModel"), false, ref _modelMat);
+
         // if (_model2 != null)
         // {
         //     _model2.Draw();
         // }
 
+        // _modelMat = Matrix4.Identity 
+        //             * Matrix4.CreateScale(1f)
+        //             * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
+        //             * Matrix4.CreateTranslation(0 + 2.5f, -9f, -5.0f);
+        
+        // GL.UniformMatrix4(GL.GetUniformLocation(_shaderProgram, "uModel"), false, ref _modelMat);
+
         // if (_model3 != null)
         // {
         //     _model3.Draw();
         // }
+
+        // if (_model5 != null)
+        // {
+        //     _model5.Draw();
+        // }
+
 
         SwapBuffers();
     }
@@ -178,11 +205,8 @@ class Lab6Window : GameWindow
         var kb = KeyboardState;
         var mouse = MouseState;
 
-        // Фикс первого кадра (иногда мышь дергается при запуске)
-        if (IsFocused) 
-        {
-             _camera.ProcessMouseMovement(mouse.Delta.X, mouse.Delta.Y);
-        }
+        if(IsFocused)
+            _camera.ProcessMouseMovement(mouse.Delta.X, mouse.Delta.Y);     
 
         if (kb.IsKeyPressed(Keys.Escape)) Close();
 
@@ -214,8 +238,8 @@ class Lab6Window : GameWindow
 
     private void ControlObject(KeyboardState kb)
     {
-        float speed = 0.1f;
-        if (kb.IsKeyDown(Keys.LeftShift)) speed = 0.5f; // Ускорение с шифтом
+        float speed = 0.2f;
+        if (kb.IsKeyDown(Keys.LeftShift)) speed = 0.5f;
 
         if (kb.IsKeyDown(Keys.W)) _modelZPosition -= speed;
         if (kb.IsKeyDown(Keys.S)) _modelZPosition += speed;
@@ -226,6 +250,10 @@ class Lab6Window : GameWindow
 
         if (kb.IsKeyDown(Keys.F)) _modelXRotation -= 1f;
         if (kb.IsKeyDown(Keys.G)) _modelXRotation += 1f;
+
+        // Console.Write("\r" + new string(' ', Console.WindowWidth - 1) + "\r");
+        // Console.WriteLine($"x rotation: {_modelYPosition}");
+        // Console.WriteLine($"y position: {_modelYPosition}");
 
         if (kb.IsKeyDown(Keys.C)) _modelYRotation -= 1f;
         if (kb.IsKeyDown(Keys.V)) _modelYRotation += 1f;
@@ -242,8 +270,9 @@ class Lab6Window : GameWindow
         if (kb.IsKeyDown(Keys.D)) _camera.ProcessKeyboard(CameraMovement.RIGHT, _deltaTime);
     }
 
-    private void InitUniformVariables()
+    private void InitLights()
     {        
+        // просто материал
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "material1.ambient"), new Vector3(0.05375f, 0.05f, 0.06625f));
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "material1.diffuse"), new Vector3(0.18275f, 0.17f, 0.22525f));
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "material1.specular"), new Vector3(0.332741f, 0.328634f, 0.346435f));
@@ -259,14 +288,14 @@ class Lab6Window : GameWindow
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.diffuse"), 0.8f, 0.8f, 0.8f);  
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.specular"), 1f, 1f, 1f);
 
-        // Point Lights
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.numPLights"), 2);
+        // Point Lights 
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.numPLights"), 1);
 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].position"), 
             _pointLightXPosition, _pointLightYPosition, _pointLightZPosition);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].constant"), 1.0f);
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].linear"), 0.09f);     
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].quadratic"), 0.032f); 
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].linear"), 0.045f);     
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].quadratic"), 0.016f); 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].ambient"), 0.1f, 0.1f, 0.1f); 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].diffuse"), 3.0f, 3.0f, 3.0f);  
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].specular"), 3f, 3f, 3f); 
@@ -281,13 +310,13 @@ class Lab6Window : GameWindow
 
         // Spot Light
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.numSLights"), 1);
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].position"), -2.0f, 50.0f, 5.0f);
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].position"), 0.0f, 30.0f, -5.0f);
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].direction"), 0.0f, -1.0f, 0.0f);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].cutOff"), 0.92f);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].outerCutOff"), 0.98f);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].constant"), 1.0f);  
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].linear"), 0.09f);
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].quadratic"), 0.032f); 
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].linear"), 0.045f);
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].quadratic"), 0.016f); 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].ambient"), 0.2f, 0.2f, 0.2f); 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].diffuse"), 0.5f, 0.5f, 0.5f);  
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.spotLights[0].specular"), 1.0f, 1.0f, 1.0f); 
@@ -297,8 +326,12 @@ class Lab6Window : GameWindow
     {
         base.OnUnload();
         
-        // Удаляем модель (она сама удалит свои буферы и текстуры)
+        // освобождаем управляемые ресурсы
         if (_model1 != null) _model1.Dispose();
+        if (_model2 != null) _model2.Dispose();
+        if (_model3 != null) _model3.Dispose();
+        //if (_model4 != null) _model4.Dispose();
+        //if (_model5 != null) _model5.Dispose();
         
         GL.DeleteProgram(_shaderProgram);
     }

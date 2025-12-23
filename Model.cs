@@ -8,19 +8,26 @@ using System.Linq;
 public class Model : IDisposable
 {
     private List<Mesh> _meshes = new List<Mesh>();
-    // Кэш текстур: "имя_файла.png" -> ID текстуры OpenGL
     private Dictionary<string, int> _loadedTextures = new Dictionary<string, int>(); 
     private ModelLoader _modelLoader = new ModelLoader();
-    private string _directory; // Папка, где лежит модель
+    private string? _directory;
 
     public Model(string path)
     {
-        // Сохраняем папку, где лежит файл модели, чтобы искать текстуры рядом
         _directory = Path.GetDirectoryName(path);
+    }
 
+    public static Model CreateModel(string path)
+    {
+        var model = new Model(path);
+        model.LoadData(path);
+        return model;
+    }
+
+    private void LoadData(string path)
+    {
         var scene = _modelLoader.LoadModel(path);
 
-        // Обрабатываем каждый меш
         foreach (var mesh in scene.Meshes)
         {
             var vertices = new List<float>();
@@ -28,7 +35,6 @@ public class Model : IDisposable
             var uvs = new List<float>();
             var indices = new List<int>();
 
-            // --- 1. Вершины, Нормали, UV ---
             for (int i = 0; i < mesh.VertexCount; i++)
             {
                 vertices.Add(mesh.Vertices[i].X);
@@ -46,7 +52,6 @@ public class Model : IDisposable
                     normals.Add(0); normals.Add(1); normals.Add(0);
                 }
 
-                // Проверяем наличие текстурных координат (канал 0)
                 if (mesh.HasTextureCoords(0))
                 {
                     uvs.Add(mesh.TextureCoordinateChannels[0][i].X);
@@ -58,7 +63,6 @@ public class Model : IDisposable
                 }
             }
 
-            // --- 2. Индексы ---
             foreach (var face in mesh.Faces)
             {
                 if (face.IndexCount == 3)
@@ -69,53 +73,52 @@ public class Model : IDisposable
                 }
             }
 
-            // --- 3. Загрузка материалов (Текстур) ---
             int textureId = 0; // 0 = нет текстуры
+            int normalId = 0; // 0 = нет текстуры
+            int ormId = 0; // 0 = нет текстуры
 
             if (mesh.MaterialIndex >= 0)
             {
                 var material = scene.Materials[mesh.MaterialIndex];
-                
-                // Проверяем, есть ли у материала Diffuse текстура
-                if (material.HasTextureDiffuse)
-                {
-                    // Получаем имя файла (например "car_body.png")
-                    string relativePath = material.TextureDiffuse.FilePath;
-                    
-                    string fileName = Path.GetFileName(relativePath);
 
-                    // Пытаемся загрузить
-                    textureId = LoadMaterialTexture(fileName);
-                }
+                if (material.HasTextureDiffuse)
+                    textureId = LoadMaterialTexture(material.TextureDiffuse.FilePath);
+
+                if (material.HasTextureNormal)
+                    normalId = LoadMaterialTexture(material.TextureNormal.FilePath);
+                
+                if (material.HasTextureAmbient)
+                    ormId = LoadMaterialTexture(material.TextureAmbient.FilePath);
+                else if (material.GetMaterialTexture(TextureType.Unknown, 0, out var texSlot))
+                    ormId = LoadMaterialTexture(texSlot.FilePath);
             }
 
-            // Создаем меш
             _meshes.Add(new Mesh(
                 vertices.ToArray(), 
                 normals.ToArray(), 
                 uvs.ToArray(), 
                 indices.ToArray(), 
-                textureId
+                textureId,
+                normalId,
+                ormId
             ));
         }
-    }
+    } 
 
     private int LoadMaterialTexture(string fileName)
     {
-        // Если мы уже грузили эту текстуру для другой части машины, возвращаем готовый ID
         if (_loadedTextures.ContainsKey(fileName))
         {
             return _loadedTextures[fileName];
         }
 
-        string fullPath = Path.Combine(_directory, fileName);
+        string fullPath = Path.Combine(_directory!, fileName);
 
         if (File.Exists(fullPath))
         {
-            Console.WriteLine($"Загрузка текстуры: {fullPath}");
+            //Console.WriteLine($"Загрузка текстуры: {fullPath}");
             try 
             {
-                // Используем твой TextureLoader для загрузки с диска
                 int id = TextureLoader.LoadTexture(fullPath);
                 _loadedTextures.Add(fileName, id);
                 return id;
@@ -128,7 +131,7 @@ public class Model : IDisposable
         }
         else
         {
-            Console.WriteLine($"!!! Текстура не найдена: {fullPath}");
+            Console.WriteLine($"Текстура не найдена {fileName}: {fullPath}");
             return 0;
         }
     }
