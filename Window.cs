@@ -56,6 +56,12 @@ class Lab6Window : GameWindow
     private float _modelYRotation = 0f;
     private float _modelZRotation = 0f;
 
+   
+    private Vector3 _position = new Vector3(0, -9.0f, -5.0f); 
+    private float _carAngle = 0f; 
+    private float _fixModelRotationX = 90.0f; 
+    private float _fixModelRotationY = 0.0f;
+
     private float _gridYPosition = -9.0f;
 
     // Свет
@@ -139,12 +145,21 @@ class Lab6Window : GameWindow
                 0.1f, 400f
             );
 
-        _modelMat = Matrix4.Identity
-                    * Matrix4.CreateScale(1f)
-                    * Matrix4.CreateRotationZ(MathHelper.DegreesToRadians(_modelZRotation))
-                    * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(_modelYRotation))
-                    * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
-                    * Matrix4.CreateTranslation(_modelXPosition, _modelYPosition, _modelZPosition);
+        // _modelMat = Matrix4.Identity
+        //             * Matrix4.CreateScale(0.8f)
+        //             * Matrix4.CreateRotationZ(MathHelper.DegreesToRadians(_modelZRotation))
+        //             * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(_modelYRotation))
+        //             * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
+        //             * Matrix4.CreateTranslation(_position);
+
+        Matrix4 matFix = Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_fixModelRotationX))
+               * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(_fixModelRotationY));
+
+        Matrix4 matSteering = Matrix4.CreateRotationY(_carAngle);
+
+        Matrix4 matTranslation = Matrix4.CreateTranslation(_position);
+
+        _modelMat = Matrix4.CreateScale(1f) * matFix * matSteering * matTranslation;
 
         _locProjectionMat = GL.GetUniformLocation(_shaderProgram, "uProjection");
         _locModelMat = GL.GetUniformLocation(_shaderProgram, "uModel");
@@ -238,28 +253,36 @@ class Lab6Window : GameWindow
 
     private void ControlObject(KeyboardState kb)
     {
-        float speed = 0.2f;
-        if (kb.IsKeyDown(Keys.LeftShift)) speed = 0.5f;
+        float moveSpeed = 0.14f;
+        float turnSpeed = 0.02f; // скорость поворота в радианах
 
-        if (kb.IsKeyDown(Keys.W)) _modelZPosition -= speed;
-        if (kb.IsKeyDown(Keys.S)) _modelZPosition += speed;
-        if (kb.IsKeyDown(Keys.A)) _modelXPosition -= speed;
-        if (kb.IsKeyDown(Keys.D)) _modelXPosition += speed;
-        if (kb.IsKeyDown(Keys.Z)) _modelYPosition -= speed;
-        if (kb.IsKeyDown(Keys.X)) _modelYPosition += speed;
+        if (kb.IsKeyDown(Keys.LeftShift)) moveSpeed = 0.6f;
 
-        if (kb.IsKeyDown(Keys.F)) _modelXRotation -= 1f;
-        if (kb.IsKeyDown(Keys.G)) _modelXRotation += 1f;
+        // 1. Поворот (меняем угол _carAngle)
+        // ВАЖНО: Просто меняем число, не думаем о матрицах здесь
+        if ((kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.S)) && (kb.IsKeyDown(Keys.A) || kb.IsKeyDown(Keys.Left))) 
+            _carAngle += turnSpeed;
+            
+        if ((kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.S)) && (kb.IsKeyDown(Keys.D) || kb.IsKeyDown(Keys.Right))) 
+            _carAngle -= turnSpeed;
 
-        // Console.Write("\r" + new string(' ', Console.WindowWidth - 1) + "\r");
-        // Console.WriteLine($"x rotation: {_modelYPosition}");
-        // Console.WriteLine($"y position: {_modelYPosition}");
+        // 2. Движение
+        // Вычисляем вектор направления на основе угла
+        // Стандартная формула для OpenTK (Z - это глубина)
+        float dx = MathF.Sin(_carAngle);
+        float dz = MathF.Cos(_carAngle);
 
-        if (kb.IsKeyDown(Keys.C)) _modelYRotation -= 1f;
-        if (kb.IsKeyDown(Keys.V)) _modelYRotation += 1f;
+        if (kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.Up))
+        {
+            _position.X += dx * moveSpeed;
+            _position.Z += dz * moveSpeed;
+        }
 
-        if (kb.IsKeyDown(Keys.R)) _modelZRotation -= 1f;
-        if (kb.IsKeyDown(Keys.T)) _modelZRotation += 1f;
+        if (kb.IsKeyDown(Keys.S) || kb.IsKeyDown(Keys.Down))
+        {
+            _position.X -= dx * moveSpeed;
+            _position.Z -= dz * moveSpeed;
+        }
     }
 
     private void ControlCamera(KeyboardState kb)
