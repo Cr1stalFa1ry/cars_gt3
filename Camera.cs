@@ -61,6 +61,7 @@ public class Camera
         // ограничиваем обзор камеры вверх/вниз
         if (Pitch > 89f) Pitch = 89f;
         if (Pitch < -89f) Pitch = -89f;
+        if (Position.Y < -8.8f) Position.Y = -8.8f;
 
         UpdateVectors();
     }

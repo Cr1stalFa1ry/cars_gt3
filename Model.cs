@@ -4,6 +4,7 @@ using System.IO;
 using System.Collections.Generic;
 using System;
 using System.Linq;
+using OpenTK.Mathematics;
 
 public class Model : IDisposable
 {
@@ -11,24 +12,45 @@ public class Model : IDisposable
     private Dictionary<string, int> _loadedTextures = new Dictionary<string, int>(); 
     private ModelLoader _modelLoader = new ModelLoader();
     private string? _directory;
+    private Scene? _scene;
+    public Vector3 Position;
+    public float CurrentSpeed { get; set; } = 0f;
+    public float CarAngle { get; set; } = 0f;    // Угол поворота (Y)
+    public float PitchAngle { get; set; } = 0f;  // Наклон вперед-назад
+    public float LeanAngle { get; set; } = 0f;   // Крен вбок
 
-    public Model(string path)
+    public Model(string path, float x, float y, float z)
     {
+        Position = new Vector3(x, y, z);
         _directory = Path.GetDirectoryName(path);
     }
 
-    public static Model CreateModel(string path)
+    public Model(string path, Vector3 position)
     {
-        var model = new Model(path);
+        Position = position;
+        _directory = Path.GetDirectoryName(path);
+    }
+
+    public static Model CreateModel(string path, float x, float y, float z)
+    {
+        var model = new Model(path, x, y, z);
         model.LoadData(path);
         return model;
     }
 
+    public static Model CreateModel(string path, Vector3 position)
+    {
+        var model = new Model(path, position);
+        model.LoadData(path);
+        return model;
+    }
+
+
     private void LoadData(string path)
     {
-        var scene = _modelLoader.LoadModel(path);
+        _scene = _modelLoader.LoadModel(path);
 
-        foreach (var mesh in scene.Meshes)
+        foreach (var mesh in _scene.Meshes)
         {
             var vertices = new List<float>();
             var normals = new List<float>();
@@ -79,7 +101,7 @@ public class Model : IDisposable
 
             if (mesh.MaterialIndex >= 0)
             {
-                var material = scene.Materials[mesh.MaterialIndex];
+                var material = _scene.Materials[mesh.MaterialIndex];
 
                 if (material.HasTextureDiffuse)
                     textureId = LoadMaterialTexture(material.TextureDiffuse.FilePath);
@@ -111,7 +133,6 @@ public class Model : IDisposable
         {
             return _loadedTextures[fileName];
         }
-
         string fullPath = Path.Combine(_directory!, fileName);
 
         if (File.Exists(fullPath))
@@ -136,12 +157,36 @@ public class Model : IDisposable
         }
     }
 
-    public void Draw()
+    public void Draw(int modelMatrixLocation, Matrix4 worldMatrix)
     {
-        foreach (var mesh in _meshes)
+        if (_scene == null) return;
+        DrawNode(_scene.RootNode, worldMatrix, modelMatrixLocation);
+    }
+
+    private void DrawNode(Assimp.Node node, Matrix4 parentTransform, int loc)
+    {
+        Matrix4 nodeLocalTransform = ConvertMatrix(node.Transform);
+        Matrix4 nodeWorldMatrix = nodeLocalTransform * parentTransform;
+
+        foreach (var meshIdx in node.MeshIndices)
         {
-            mesh.Draw();
+            var mesh = _meshes[meshIdx];
+            mesh.Draw(loc, nodeWorldMatrix);
         }
+
+        foreach (var child in node.Children)
+        {
+            DrawNode(child, nodeWorldMatrix, loc);
+        }
+    }
+
+    private Matrix4 ConvertMatrix(Assimp.Matrix4x4 m)
+    {
+        return new Matrix4(
+            m.A1, m.A2, m.A3, m.A4,
+            m.B1, m.B2, m.B3, m.B4,
+            m.C1, m.C2, m.C3, m.C4,
+            m.D1, m.D2, m.D3, m.D4).Transposed();
     }
 
     public void Dispose()

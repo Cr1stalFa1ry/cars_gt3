@@ -16,11 +16,11 @@ class Lab6Window : GameWindow
     private ShaderLoader _loader;
     
     // Модели
-    private Model? _model1;
-    private Model? _model2;
+    //private Model? _model1;
+    //private Model? _model2;
     private Model? _model3;
-    //private Model? _model4;
-    //private Model? _model5;
+    private Model? _model4;
+    private Model? _model5;
     
     // пути к моделям
     private const string path_to_ferrari_296 = "models/ferrari_gltf/ferrari__296_gt3_20_lives_nd_verstappen_com.gltf";
@@ -48,19 +48,8 @@ class Lab6Window : GameWindow
     private float _deltaTime;
     private float _fov = 25.0f;
 
-    // Параметры модели
-    private float _modelXPosition = 0f;
-    private float _modelYPosition = -9f;
-    private float _modelZPosition = -5.0f;
-    private float _modelXRotation = 90f;
-    private float _modelYRotation = 0f;
-    private float _modelZRotation = 0f;
-
-   
-    private Vector3 _position = new Vector3(0, -9.0f, -5.0f); 
+    private int _controlMode = 0;
     private float _carAngle = 0f; 
-    private float _fixModelRotationX = 90.0f; 
-    private float _fixModelRotationY = 0.0f;
 
     private float _gridYPosition = -9.0f;
 
@@ -74,7 +63,7 @@ class Lab6Window : GameWindow
     public Lab6Window(GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings)
         : base(gameWindowSettings, nativeWindowSettings)
     {
-        _camera = new Camera(new Vector3(0f, 0f, 3f));
+        _camera = new Camera(new Vector3(0f, -5f, 8f));
         _loader = new ShaderLoader();
     }
 
@@ -98,11 +87,11 @@ class Lab6Window : GameWindow
         try 
         {
             var sw = Stopwatch.StartNew();
-            _model1 = Model.CreateModel(path_to_ferrari_296);
+            //_model1 = Model.CreateModel(path_to_ferrari_296);
             // _model2 = Model.CreateModel(path_to_toyota_gr_supra);
-            // _model3 = Model.CreateModel(path_to_ford_mustang);
-            //_model4 = Model.CreateModel(path_to_toyota_gr_supra);
-            //_model5 = Model.CreateModel(path_to_ford_mustang);
+            _model3 = Model.CreateModel(path_to_ford_mustang, -5.0f, -9.0f, -5.0f);
+            _model4 = Model.CreateModel(path_to_toyota_gr_supra, 5.0f, -9.0f, -5.0f);
+            _model5 = Model.CreateModel(path_to_ferrari_296, 0.0f, -9.0f, -5.0f);
 
             sw.Stop();
             Console.WriteLine($"Время загрузки всех моделей: {sw.Elapsed.TotalSeconds} с");
@@ -124,8 +113,8 @@ class Lab6Window : GameWindow
         _projectionMatGrid = Matrix4.CreatePerspectiveFieldOfView(
             MathHelper.DegreesToRadians(_fov),
             (float)Size.X / Size.Y,
-            0.1f, // повторить что это такое
-            400f // это тоже
+            0.1f,
+            400f
         );
 
         _modelMatGrid = Matrix4.Identity
@@ -142,74 +131,55 @@ class Lab6Window : GameWindow
         _projectionMat = Matrix4.CreatePerspectiveFieldOfView(
                 MathHelper.DegreesToRadians(_fov),
                 (float)Size.X / Size.Y,
-                0.1f, 400f
+                0.1f, 
+                400f
             );
-
-        // _modelMat = Matrix4.Identity
-        //             * Matrix4.CreateScale(0.8f)
-        //             * Matrix4.CreateRotationZ(MathHelper.DegreesToRadians(_modelZRotation))
-        //             * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(_modelYRotation))
-        //             * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
-        //             * Matrix4.CreateTranslation(_position);
-
-        Matrix4 matFix = Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_fixModelRotationX))
-               * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(_fixModelRotationY));
-
-        Matrix4 matSteering = Matrix4.CreateRotationY(_carAngle);
-
-        Matrix4 matTranslation = Matrix4.CreateTranslation(_position);
-
-        _modelMat = Matrix4.CreateScale(1f) * matFix * matSteering * matTranslation;
 
         _locProjectionMat = GL.GetUniformLocation(_shaderProgram, "uProjection");
         _locModelMat = GL.GetUniformLocation(_shaderProgram, "uModel");
         _locViewMat = GL.GetUniformLocation(_shaderProgram, "uView");
-        
+
         GL.UniformMatrix4(_locProjectionMat, false, ref _projectionMat);
-        GL.UniformMatrix4(_locModelMat, false, ref _modelMat);
         GL.UniformMatrix4(_locViewMat, false, ref _viewMat);
 
-        // Инициализация uniform переменных для освещения
         InitLights();
 
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "uTexture"), 0);
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "uNormalMap"), 1);
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "uORMMap"), 2);
+        float engineVibration = 0.002f * MathF.Sin((float)args.Time * 25.0f);
 
-        if (_model1 != null)
+        if (_model5 != null)
         {
-            _model1.Draw();
+            Matrix4 matFerrari = Matrix4.Identity
+                * Matrix4.CreateScale(100f) // Масштаб
+                * Matrix4.CreateRotationX(_model5.PitchAngle) // Индивидуальный наклон
+                * Matrix4.CreateRotationZ(_model5.LeanAngle)  // Индивидуальный крен
+                * Matrix4.CreateRotationY(_model5.CarAngle)   
+                * Matrix4.CreateTranslation(_model5.Position.X, _model5.Position.Y + engineVibration, _model5.Position.Z);
+
+            _model5.Draw(_locModelMat, matFerrari);
         }
 
-        // _modelMat = Matrix4.Identity 
-        //             * Matrix4.CreateScale(1f)
-        //             * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
-        //             * Matrix4.CreateTranslation(0 + 5.0f, -9f, -5.0f);
-        
-        // GL.UniformMatrix4(GL.GetUniformLocation(_shaderProgram, "uModel"), false, ref _modelMat);
+        if (_model4 != null)
+        {
+            Matrix4 matSupra = Matrix4.Identity
+                * Matrix4.CreateRotationX(_model4.PitchAngle)
+                * Matrix4.CreateRotationZ(_model4.LeanAngle)
+                * Matrix4.CreateRotationY(_model4.CarAngle)
+                * Matrix4.CreateTranslation(_model4.Position.X, _model4.Position.Y + engineVibration, _model4.Position.Z);
 
-        // if (_model2 != null)
-        // {
-        //     _model2.Draw();
-        // }
+            _model4.Draw(_locModelMat, matSupra);
+        }
 
-        // _modelMat = Matrix4.Identity 
-        //             * Matrix4.CreateScale(1f)
-        //             * Matrix4.CreateRotationX(MathHelper.DegreesToRadians(_modelXRotation))
-        //             * Matrix4.CreateTranslation(0 + 2.5f, -9f, -5.0f);
-        
-        // GL.UniformMatrix4(GL.GetUniformLocation(_shaderProgram, "uModel"), false, ref _modelMat);
+        if (_model3 != null)
+        {
+            Matrix4 matMustang = Matrix4.Identity
+                * Matrix4.CreateScale(100f)
+                * Matrix4.CreateRotationX(_model3.PitchAngle)
+                * Matrix4.CreateRotationZ(_model3.LeanAngle)
+                * Matrix4.CreateRotationY(_model3.CarAngle)
+                * Matrix4.CreateTranslation(_model3.Position.X, _model3.Position.Y + engineVibration, _model3.Position.Z);
 
-        // if (_model3 != null)
-        // {
-        //     _model3.Draw();
-        // }
-
-        // if (_model5 != null)
-        // {
-        //     _model5.Draw();
-        // }
-
+            _model3.Draw(_locModelMat, matMustang);
+        }
 
         SwapBuffers();
     }
@@ -225,20 +195,50 @@ class Lab6Window : GameWindow
 
         if (kb.IsKeyPressed(Keys.Escape)) Close();
 
-        if (kb.IsKeyPressed(Keys.Tab)) _task++;
+        // --- ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ---
+        if (kb.IsKeyPressed(Keys.D1)) _controlMode = 0; // Ferrari
+        if (kb.IsKeyPressed(Keys.D2)) _controlMode = 1; // Supra
+        if (kb.IsKeyPressed(Keys.D3)) _controlMode = 2; // Supra
+        if (kb.IsKeyPressed(Keys.D4)) _controlMode = 3; // Камера
+        if (kb.IsKeyPressed(Keys.D5)) _controlMode = 4; // Свет
 
         // Изменение FOV
         if (kb.IsKeyDown(Keys.Minus) && _fov > 5) _fov -= 0.5f;
         if (kb.IsKeyDown(Keys.Equal) && _fov < 179) _fov += 0.5f;
 
-        // Управление сеткой
-        if (kb.IsKeyDown(Keys.O)) _gridYPosition += 0.1f;
-        else if (kb.IsKeyDown(Keys.L)) _gridYPosition -= 0.1f;
-
-        // Управление в зависимости от задачи
-        if (_task % 3 == 0) ControlObject(kb);
-        else if (_task % 3 == 1) ControlCamera(kb);
-        else if (_task % 3 == 2) ControlPointLight(kb);
+        // Управление
+        switch (_controlMode)
+        {
+            case 0:
+                if (_model5 != null) 
+                {
+                    ControlObject(kb, _model5); // Управляем Ferrari
+                    //UpdateCameraThirdPerson(_model5);
+                }
+                break;
+            case 1:
+                if (_model4 != null) 
+                {
+                    ControlObject(kb, _model4); // Управляем Supra
+                    //UpdateCameraThirdPerson(_model4);
+                }
+                break;
+            case 2:
+                if (_model3 != null)
+                {
+                    ControlObject(kb, _model3); // Управляем Mustang
+                    //UpdateCameraThirdPerson(_model3);
+                }
+                break;
+            case 3:
+                if (IsFocused) 
+                    _camera.ProcessMouseMovement(mouse.Delta.X, mouse.Delta.Y);
+                ControlCamera(kb);
+                break;
+            case 4:
+                ControlPointLight(kb);
+                break;
+        }
     }
 
     private void ControlPointLight(KeyboardState kb)
@@ -251,38 +251,84 @@ class Lab6Window : GameWindow
         if (kb.IsKeyDown(Keys.X)) _pointLightYPosition += 0.1f;
     }
 
-    private void ControlObject(KeyboardState kb)
+    private void ControlObject(KeyboardState kb, Model model)
     {
-        float moveSpeed = 0.14f;
-        float turnSpeed = 0.02f; // скорость поворота в радианах
+        // --- НАСТРОЙКИ ФИЗИКИ ---
+        float maxSpeed = 15.0f;
+        if (kb.IsKeyDown(Keys.LeftShift)) maxSpeed = 30.0f;
 
-        if (kb.IsKeyDown(Keys.LeftShift)) moveSpeed = 0.6f;
+        float accelerationTime = 2.0f;
+        float brakingTime = 1.0f;
+        float coastingTime = 3.0f;
+        
+        float accelRate = _deltaTime / accelerationTime;
+        float brakeRate = _deltaTime / brakingTime;
+        float coastRate = _deltaTime / coastingTime;
+        
+        float turnSpeed = 2.0f * _deltaTime;
+        float returnSpeed = 5.0f * _deltaTime;
 
-        // 1. Поворот (меняем угол _carAngle)
-        // ВАЖНО: Просто меняем число, не думаем о матрицах здесь
-        if ((kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.S)) && (kb.IsKeyDown(Keys.A) || kb.IsKeyDown(Keys.Left))) 
-            _carAngle += turnSpeed;
-            
-        if ((kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.S)) && (kb.IsKeyDown(Keys.D) || kb.IsKeyDown(Keys.Right))) 
-            _carAngle -= turnSpeed;
+        bool isGasPressed = kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.Up);
+        bool isBrakePressed = kb.IsKeyDown(Keys.S) || kb.IsKeyDown(Keys.Down);
 
-        // 2. Движение
-        // Вычисляем вектор направления на основе угла
-        // Стандартная формула для OpenTK (Z - это глубина)
-        float dx = MathF.Sin(_carAngle);
-        float dz = MathF.Cos(_carAngle);
-
-        if (kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.Up))
+        // 1. ЛОГИКА СКОРОСТИ (используем model.CurrentSpeed)
+        if (isGasPressed)
         {
-            _position.X += dx * moveSpeed;
-            _position.Z += dz * moveSpeed;
+            model.CurrentSpeed += accelRate;
+        }
+        else if (isBrakePressed)
+        {
+            model.CurrentSpeed -= brakeRate;
+        }
+        else
+        {
+            if (model.CurrentSpeed > 0) 
+            {
+                model.CurrentSpeed -= coastRate;
+                if (model.CurrentSpeed < 0) model.CurrentSpeed = 0;
+            }
+            else if (model.CurrentSpeed < 0)
+            {
+                model.CurrentSpeed += coastRate;
+                if (model.CurrentSpeed > 0) model.CurrentSpeed = 0;
+            }
         }
 
-        if (kb.IsKeyDown(Keys.S) || kb.IsKeyDown(Keys.Down))
+        model.CurrentSpeed = MathHelper.Clamp(model.CurrentSpeed, -0.5f, 2.0f);
+
+        // 2. ОБНОВЛЕНИЕ ПОЗИЦИИ (используем model.CarAngle)
+        float currentMoveStep = maxSpeed * model.CurrentSpeed * _deltaTime;
+
+        model.Position.X += MathF.Sin(model.CarAngle) * currentMoveStep;
+        model.Position.Z += MathF.Cos(model.CarAngle) * currentMoveStep;
+
+        // 3. PITCH (Клевок носом)
+        float targetPitch = 0f;
+        if (isGasPressed && model.CurrentSpeed > 0) targetPitch = -0.02f;
+        else if (isBrakePressed && model.CurrentSpeed > 0) targetPitch = 0.03f;
+        
+        model.PitchAngle = MathHelper.Lerp(model.PitchAngle, targetPitch, _deltaTime * 5f);
+
+        // 4. ROLL (Крен)
+        float targetLean = 0f;
+        float leanFactor = 0.025f * Math.Abs(model.CurrentSpeed);
+
+        if (kb.IsKeyDown(Keys.A) || kb.IsKeyDown(Keys.Left))
         {
-            _position.X -= dx * moveSpeed;
-            _position.Z -= dz * moveSpeed;
+            if (Math.Abs(model.CurrentSpeed) > 0.1f)
+                model.CarAngle += turnSpeed * Math.Sign(model.CurrentSpeed);
+                
+            targetLean = -leanFactor;
         }
+        else if (kb.IsKeyDown(Keys.D) || kb.IsKeyDown(Keys.Right))
+        {
+            if (Math.Abs(model.CurrentSpeed) > 0.1f)
+                model.CarAngle -= turnSpeed * Math.Sign(model.CurrentSpeed);
+
+            targetLean = leanFactor;
+        }
+
+        model.LeanAngle = MathHelper.Lerp(model.LeanAngle, targetLean, returnSpeed);
     }
 
     private void ControlCamera(KeyboardState kb)
@@ -291,6 +337,30 @@ class Lab6Window : GameWindow
         if (kb.IsKeyDown(Keys.W)) _camera.ProcessKeyboard(CameraMovement.FORWARD, _deltaTime);
         if (kb.IsKeyDown(Keys.A)) _camera.ProcessKeyboard(CameraMovement.LEFT, _deltaTime);
         if (kb.IsKeyDown(Keys.D)) _camera.ProcessKeyboard(CameraMovement.RIGHT, _deltaTime);
+    }
+
+    private void UpdateCameraThirdPerson(Model model)
+    {
+        float distance = 12.0f;        // Было 12.0. Уменьшили, чтобы радиус дуги был меньше
+        float height = 3.5f;          // Было 4.0. Чуть ниже для лучшего обзора
+        float lookDownAngle = -10.0f; // Угол наклона (Pitch)
+        float followSpeed = 20.0f;     // Скорость интерполяции (плавность)
+
+        float offsetX = MathF.Sin(model.CarAngle + MathF.PI) * distance;
+        float offsetZ = MathF.Cos(model.CarAngle + MathF.PI) * distance;
+
+        Vector3 targetPosition = new Vector3(
+            model.Position.X + offsetX,
+            model.Position.Y + height,
+            model.Position.Z + offsetZ
+        );
+
+        _camera.Position = Vector3.Lerp(_camera.Position, targetPosition, followSpeed * _deltaTime);
+
+        float targetYaw = 90.0f - MathHelper.RadiansToDegrees(model.CarAngle);
+        
+        _camera.Yaw = targetYaw; 
+        _camera.Pitch = lookDownAngle;
     }
 
     private void InitLights()
@@ -307,29 +377,37 @@ class Lab6Window : GameWindow
 
         // Directional Light
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.direction"), 0.3f, 0.6f, 0.2f);
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.ambient"), 0.5f, 0.5f, 0.5f); 
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.ambient"), 0.8f, 0.8f, 0.8f); 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.diffuse"), 0.8f, 0.8f, 0.8f);  
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.specular"), 1f, 1f, 1f);
 
         // Point Lights 
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.numPLights"), 1);
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.numPLights"), 3);
 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].position"), 
             _pointLightXPosition, _pointLightYPosition, _pointLightZPosition);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].constant"), 1.0f);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].linear"), 0.045f);     
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].quadratic"), 0.016f); 
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].ambient"), 0.1f, 0.1f, 0.1f); 
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].diffuse"), 3.0f, 3.0f, 3.0f);  
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].specular"), 3f, 3f, 3f); 
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].ambient"), 0.5f, 0.5f, 0.5f); 
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].diffuse"), 4.0f, 4.0f, 4.0f);  
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].specular"), 1.5f, 1.5f, 1.5f); 
 
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].position"), 0.0f, -5.0f, -5.0f);
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].position"), 0.0f, -5.0f, 5.0f);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].constant"), 1.0f);
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].linear"), 0.09f);     
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].quadratic"), 0.032f);
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].ambient"), 0.1f, 0.1f, 0.1f); 
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].diffuse"), 0.5f, 0.5f, 0.5f);  
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].specular"), 1.0f, 1.0f, 1.0f); 
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].linear"), 0.045f);     
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].quadratic"), 0.016f);
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].ambient"), 0.5f, 0.5f, 0.3f); 
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].diffuse"), 1.5f, 1.5f, 0.5f);  
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].specular"), 1.5f, 1.5f, 0.5f); 
+
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[2].position"), 0.0f, -5.0f, -5.0f);
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[2].constant"), 1.0f);
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[2].linear"), 0.045f);     
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[2].quadratic"), 0.016f);
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[2].ambient"), 0.3f, 0.5f, 0.5f); 
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[2].diffuse"), 0.5f, 1.5f, 1.5f);  
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[2].specular"), 0.5f, 1.5f, 1.5f); 
 
         // Spot Light
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.numSLights"), 1);
@@ -350,11 +428,11 @@ class Lab6Window : GameWindow
         base.OnUnload();
         
         // освобождаем управляемые ресурсы
-        if (_model1 != null) _model1.Dispose();
-        if (_model2 != null) _model2.Dispose();
-        if (_model3 != null) _model3.Dispose();
+        //if (_model1 != null) _model1.Dispose();
+        //if (_model2 != null) _model2.Dispose();
+        //if (_model3 != null) _model3.Dispose();
         //if (_model4 != null) _model4.Dispose();
-        //if (_model5 != null) _model5.Dispose();
+        if (_model5 != null) _model5.Dispose();
         
         GL.DeleteProgram(_shaderProgram);
     }

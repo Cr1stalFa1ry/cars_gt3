@@ -11,7 +11,7 @@ class Program
         var nws = new NativeWindowSettings()
         {
             WindowState = WindowState.Maximized,
-            Title = "balck4",
+            Title = "cars_gt3",
             Flags = ContextFlags.ForwardCompatible
         };
 
