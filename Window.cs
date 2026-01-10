@@ -25,9 +25,10 @@ class Lab6Window : GameWindow
     // пути к моделям
     private const string path_to_ferrari_296 = "models/ferrari_gltf/ferrari__296_gt3_20_lives_nd_verstappen_com.gltf";
     private const string path_to_mclaren_720s = "models/mclaren_720s_gltf/2019_mclaren_720s_gt3.gltf";
-    private const string path_to_mercedes_clk = "models/mercedes-benz_clk_lm_ams2.glb";
+    private const string path_to_mercedes_clk = "models/mercedes_gtr_clk_gltf/mercedes-benz_clk_lm_ams2.gltf";
     private const string path_to_toyota_gr_supra = "models/toyota_supra_gltf/toyota_gr_supra_gt_gt300.gltf";
     private const string path_to_ford_mustang = "models/ford_mustang_gltf/ford_gt3_10livis.gltf";
+    private const string path_to_corvette_c8 = "models/corvette_c8_gt3_gltf/corvette_c8r_gt3-tf_sport.gltf";
 
     // 
     private int _shaderProgram;
@@ -89,7 +90,10 @@ class Lab6Window : GameWindow
             var sw = Stopwatch.StartNew();
             //_model1 = Model.CreateModel(path_to_ferrari_296);
             // _model2 = Model.CreateModel(path_to_toyota_gr_supra);
-            _model3 = Model.CreateModel(path_to_ford_mustang, -5.0f, -9.0f, -5.0f);
+            //_model3 = Model.CreateModel(path_to_ford_mustang, -5.0f, -9.0f, -5.0f);
+            // _model3 = Model.CreateModel(path_to_mercedes_clk, -5.0f, -9.0f, -5.0f);
+            //_model3 = Model.CreateModel(path_to_mercedes_clk, -5.0f, -9.0f, -5.0f);
+            _model3 = Model.CreateModel(path_to_corvette_c8, -5.0f, -9.0f, -5.0f);
             _model4 = Model.CreateModel(path_to_toyota_gr_supra, 5.0f, -9.0f, -5.0f);
             _model5 = Model.CreateModel(path_to_ferrari_296, 0.0f, -9.0f, -5.0f);
 
@@ -150,8 +154,8 @@ class Lab6Window : GameWindow
         {
             Matrix4 matFerrari = Matrix4.Identity
                 * Matrix4.CreateScale(100f) // Масштаб
-                * Matrix4.CreateRotationX(_model5.PitchAngle) // Индивидуальный наклон
-                * Matrix4.CreateRotationZ(_model5.LeanAngle)  // Индивидуальный крен
+                * Matrix4.CreateRotationX(_model5.PitchAngle) //  наклон
+                * Matrix4.CreateRotationZ(_model5.LeanAngle)  //  крен
                 * Matrix4.CreateRotationY(_model5.CarAngle)   
                 * Matrix4.CreateTranslation(_model5.Position.X, _model5.Position.Y + engineVibration, _model5.Position.Z);
 
@@ -172,7 +176,7 @@ class Lab6Window : GameWindow
         if (_model3 != null)
         {
             Matrix4 matMustang = Matrix4.Identity
-                * Matrix4.CreateScale(100f)
+                //* Matrix4.CreateScale(100f)
                 * Matrix4.CreateRotationX(_model3.PitchAngle)
                 * Matrix4.CreateRotationZ(_model3.LeanAngle)
                 * Matrix4.CreateRotationY(_model3.CarAngle)
@@ -195,7 +199,6 @@ class Lab6Window : GameWindow
 
         if (kb.IsKeyPressed(Keys.Escape)) Close();
 
-        // --- ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ---
         if (kb.IsKeyPressed(Keys.D1)) _controlMode = 0; // Ferrari
         if (kb.IsKeyPressed(Keys.D2)) _controlMode = 1; // Supra
         if (kb.IsKeyPressed(Keys.D3)) _controlMode = 2; // Supra
@@ -212,21 +215,21 @@ class Lab6Window : GameWindow
             case 0:
                 if (_model5 != null) 
                 {
-                    ControlObject(kb, _model5); // Управляем Ferrari
-                    //UpdateCameraThirdPerson(_model5);
+                    ControlObject(kb, _model5); //  Ferrari
+                    UpdateCameraFirstPerson(_model5);
                 }
                 break;
             case 1:
                 if (_model4 != null) 
                 {
-                    ControlObject(kb, _model4); // Управляем Supra
+                    ControlObject(kb, _model4); //  Supra
                     //UpdateCameraThirdPerson(_model4);
                 }
                 break;
             case 2:
                 if (_model3 != null)
                 {
-                    ControlObject(kb, _model3); // Управляем Mustang
+                    ControlObject(kb, _model3); //  Mustang
                     //UpdateCameraThirdPerson(_model3);
                 }
                 break;
@@ -339,11 +342,11 @@ class Lab6Window : GameWindow
         if (kb.IsKeyDown(Keys.D)) _camera.ProcessKeyboard(CameraMovement.RIGHT, _deltaTime);
     }
 
-    private void UpdateCameraThirdPerson(Model model)
+    private void UpdateCameraFirstPerson(Model model)
     {
-        float distance = 12.0f;        // Было 12.0. Уменьшили, чтобы радиус дуги был меньше
-        float height = 3.5f;          // Было 4.0. Чуть ниже для лучшего обзора
-        float lookDownAngle = -10.0f; // Угол наклона (Pitch)
+        float distance = 0.5f;
+        float height = 1.0f;
+        float lookDownAngle = -2.0f; // Угол наклона (Pitch)
         float followSpeed = 20.0f;     // Скорость интерполяции (плавность)
 
         float offsetX = MathF.Sin(model.CarAngle + MathF.PI) * distance;
@@ -430,8 +433,8 @@ class Lab6Window : GameWindow
         // освобождаем управляемые ресурсы
         //if (_model1 != null) _model1.Dispose();
         //if (_model2 != null) _model2.Dispose();
-        //if (_model3 != null) _model3.Dispose();
-        //if (_model4 != null) _model4.Dispose();
+        if (_model3 != null) _model3.Dispose();
+        if (_model4 != null) _model4.Dispose();
         if (_model5 != null) _model5.Dispose();
         
         GL.DeleteProgram(_shaderProgram);

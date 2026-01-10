@@ -1,9 +1,4 @@
 using Assimp;
-using OpenTK.Graphics.OpenGL4;
-using System.IO;
-using System.Collections.Generic;
-using System;
-using System.Linq;
 using OpenTK.Mathematics;
 
 public class Model : IDisposable
@@ -15,9 +10,9 @@ public class Model : IDisposable
     private Scene? _scene;
     public Vector3 Position;
     public float CurrentSpeed { get; set; } = 0f;
-    public float CarAngle { get; set; } = 0f;    // Угол поворота (Y)
-    public float PitchAngle { get; set; } = 0f;  // Наклон вперед-назад
-    public float LeanAngle { get; set; } = 0f;   // Крен вбок
+    public float CarAngle { get; set; } = 0f;
+    public float PitchAngle { get; set; } = 0f;  
+    public float LeanAngle { get; set; } = 0f;   
 
     public Model(string path, float x, float y, float z)
     {
