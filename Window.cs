@@ -256,7 +256,6 @@ class Lab6Window : GameWindow
 
     private void ControlObject(KeyboardState kb, Model model)
     {
-        // --- НАСТРОЙКИ ФИЗИКИ ---
         float maxSpeed = 15.0f;
         if (kb.IsKeyDown(Keys.LeftShift)) maxSpeed = 30.0f;
 
@@ -274,7 +273,6 @@ class Lab6Window : GameWindow
         bool isGasPressed = kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.Up);
         bool isBrakePressed = kb.IsKeyDown(Keys.S) || kb.IsKeyDown(Keys.Down);
 
-        // 1. ЛОГИКА СКОРОСТИ (используем model.CurrentSpeed)
         if (isGasPressed)
         {
             model.CurrentSpeed += accelRate;
@@ -344,26 +342,33 @@ class Lab6Window : GameWindow
 
     private void UpdateCameraFirstPerson(Model model)
     {
-        float distance = 0.5f;
-        float height = 1.0f;
-        float lookDownAngle = -2.0f; // Угол наклона (Pitch)
-        float followSpeed = 20.0f;     // Скорость интерполяции (плавность)
-
+        float distance = 0.4f;
+        float height = 0.9f;
+        float lookDownAngle = -2.0f;
+        float followSpeed = 20.0f;
+        
+        // Смещение водительского места (влево от центра машины)
+        float driverSeatOffset = 0.3f; // Смещение влево
+        
+        // Вычисляем перпендикулярное направление для смещения влево
+        float leftOffsetX = MathF.Cos(model.CarAngle) * driverSeatOffset; // Перпендикулярно к направлению
+        float leftOffsetZ = -MathF.Sin(model.CarAngle) * driverSeatOffset; // Перпендикулярно к направлению
+        
         float offsetX = MathF.Sin(model.CarAngle + MathF.PI) * distance;
         float offsetZ = MathF.Cos(model.CarAngle + MathF.PI) * distance;
-
+        
         Vector3 targetPosition = new Vector3(
-            model.Position.X + offsetX,
+            model.Position.X + offsetX + leftOffsetX,
             model.Position.Y + height,
-            model.Position.Z + offsetZ
+            model.Position.Z + offsetZ + leftOffsetZ
         );
 
-        _camera.Position = Vector3.Lerp(_camera.Position, targetPosition, followSpeed * _deltaTime);
+        _camera.Position = targetPosition;
 
         float targetYaw = 90.0f - MathHelper.RadiansToDegrees(model.CarAngle);
         
-        _camera.Yaw = targetYaw; 
-        _camera.Pitch = lookDownAngle;
+        _camera.Yaw = MathHelper.Lerp(_camera.Yaw, targetYaw, followSpeed * _deltaTime);
+        _camera.Pitch = MathHelper.Lerp(_camera.Pitch, lookDownAngle, followSpeed * _deltaTime);
     }
 
     private void InitLights()
