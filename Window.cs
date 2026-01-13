@@ -10,7 +10,7 @@ namespace LabWindow;
 
 class Lab6Window : GameWindow
 {
-    // Вспомогательные объекты
+    // Камера, сетка и загрузчик шейдеров
     private Grid? _grid = null;
     private Camera _camera;
     private ShaderLoader _loader;
@@ -22,7 +22,7 @@ class Lab6Window : GameWindow
     private Model? _model4;
     private Model? _model5;
     
-    // пути к моделям
+    // пути к файлам моделей .gltf
     private const string path_to_ferrari_296 = "models/ferrari_gltf/ferrari__296_gt3_20_lives_nd_verstappen_com.gltf";
     private const string path_to_mclaren_720s = "models/mclaren_720s_gltf/2019_mclaren_720s_gt3.gltf";
     private const string path_to_mercedes_clk = "models/mercedes_gtr_clk_gltf/mercedes-benz_clk_lm_ams2.gltf";
@@ -30,36 +30,35 @@ class Lab6Window : GameWindow
     private const string path_to_ford_mustang = "models/ford_mustang_gltf/ford_gt3_10livis.gltf";
     private const string path_to_corvette_c8 = "models/corvette_c8_gt3_gltf/corvette_c8r_gt3-tf_sport.gltf";
 
-    // 
+    // шейдерная программа
     private int _shaderProgram;
 
     // Матрицы
     private Matrix4 _projectionMat;
-    private Matrix4 _modelMat;
     private Matrix4 _viewMat;
     private Matrix4 _projectionMatGrid;
     private Matrix4 _modelMatGrid;
     
-    // 
+    // указатели на матрицы (их местонахождение в памяти)
     private int _locProjectionMat;
     private int _locModelMat;
     private int _locViewMat;
 
-    //
+    // время между кадрами, угол обзора, параметр поворота
     private float _deltaTime;
     private float _fov = 25.0f;
+    private float _steeringValue = 0f;
 
+    // поле выбора для управления машинами, камерой и светом
     private int _controlMode = 0;
-    private float _carAngle = 0f; 
 
+    // позиция сетки по y
     private float _gridYPosition = -9.0f;
 
-    // Свет
+    // Свет начальная позиция света на сцене
     private float _pointLightXPosition = 0.0f;
     private float _pointLightYPosition = -6.0f;
     private float _pointLightZPosition = -5.0f;
-
-    private float _task = 0f;
 
     public Lab6Window(GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings)
         : base(gameWindowSettings, nativeWindowSettings)
@@ -90,10 +89,10 @@ class Lab6Window : GameWindow
             var sw = Stopwatch.StartNew();
             //_model1 = Model.CreateModel(path_to_ferrari_296);
             // _model2 = Model.CreateModel(path_to_toyota_gr_supra);
-            //_model3 = Model.CreateModel(path_to_ford_mustang, -5.0f, -9.0f, -5.0f);
+            _model3 = Model.CreateModel(path_to_ford_mustang, -5.0f, -9.0f, -5.0f);
             // _model3 = Model.CreateModel(path_to_mercedes_clk, -5.0f, -9.0f, -5.0f);
             //_model3 = Model.CreateModel(path_to_mercedes_clk, -5.0f, -9.0f, -5.0f);
-            _model3 = Model.CreateModel(path_to_corvette_c8, -5.0f, -9.0f, -5.0f);
+            //_model3 = Model.CreateModel(path_to_corvette_c8, -5.0f, -9.0f, -5.0f);
             _model4 = Model.CreateModel(path_to_toyota_gr_supra, 5.0f, -9.0f, -5.0f);
             _model5 = Model.CreateModel(path_to_ferrari_296, 0.0f, -9.0f, -5.0f);
 
@@ -176,7 +175,7 @@ class Lab6Window : GameWindow
         if (_model3 != null)
         {
             Matrix4 matMustang = Matrix4.Identity
-                //* Matrix4.CreateScale(100f)
+                * Matrix4.CreateScale(100f)
                 * Matrix4.CreateRotationX(_model3.PitchAngle)
                 * Matrix4.CreateRotationZ(_model3.LeanAngle)
                 * Matrix4.CreateRotationY(_model3.CarAngle)
@@ -223,14 +222,12 @@ class Lab6Window : GameWindow
                 if (_model4 != null) 
                 {
                     ControlObject(kb, _model4); //  Supra
-                    //UpdateCameraThirdPerson(_model4);
                 }
                 break;
             case 2:
                 if (_model3 != null)
                 {
                     ControlObject(kb, _model3); //  Mustang
-                    //UpdateCameraThirdPerson(_model3);
                 }
                 break;
             case 3:
@@ -256,31 +253,24 @@ class Lab6Window : GameWindow
 
     private void ControlObject(KeyboardState kb, Model model)
     {
-        float maxSpeed = 15.0f;
-        if (kb.IsKeyDown(Keys.LeftShift)) maxSpeed = 30.0f;
-
-        float accelerationTime = 2.0f;
+        float maxSpeed = kb.IsKeyDown(Keys.LeftShift) ? 30.0f : 15.0f;
+        float accelerationTime = 3.0f;
         float brakingTime = 1.0f;
         float coastingTime = 3.0f;
+        
+        float steeringResponseSpeed = 5.0f; 
         
         float accelRate = _deltaTime / accelerationTime;
         float brakeRate = _deltaTime / brakingTime;
         float coastRate = _deltaTime / coastingTime;
         
-        float turnSpeed = 2.0f * _deltaTime;
-        float returnSpeed = 5.0f * _deltaTime;
+        float maxTurnSpeed = 2.5f * _deltaTime; 
 
         bool isGasPressed = kb.IsKeyDown(Keys.W) || kb.IsKeyDown(Keys.Up);
         bool isBrakePressed = kb.IsKeyDown(Keys.S) || kb.IsKeyDown(Keys.Down);
 
-        if (isGasPressed)
-        {
-            model.CurrentSpeed += accelRate;
-        }
-        else if (isBrakePressed)
-        {
-            model.CurrentSpeed -= brakeRate;
-        }
+        if (isGasPressed) model.CurrentSpeed += accelRate;
+        else if (isBrakePressed) model.CurrentSpeed -= brakeRate;
         else
         {
             if (model.CurrentSpeed > 0) 
@@ -294,44 +284,46 @@ class Lab6Window : GameWindow
                 if (model.CurrentSpeed > 0) model.CurrentSpeed = 0;
             }
         }
-
         model.CurrentSpeed = MathHelper.Clamp(model.CurrentSpeed, -0.5f, 2.0f);
 
-        // 2. ОБНОВЛЕНИЕ ПОЗИЦИИ (используем model.CarAngle)
-        float currentMoveStep = maxSpeed * model.CurrentSpeed * _deltaTime;
+        float targetSteer = 0f;
+        
+        // определение поворота машины
+        if (kb.IsKeyDown(Keys.A) || kb.IsKeyDown(Keys.Left)) targetSteer = 1f;
+        else if (kb.IsKeyDown(Keys.D) || kb.IsKeyDown(Keys.Right)) targetSteer = -1f;
 
+        // Плавно меняем текущее положение руля к целевому
+        _steeringValue = MathHelper.Lerp(_steeringValue, targetSteer, steeringResponseSpeed * _deltaTime);
+
+        // Применяем поворот к машине только если она движется
+        if (Math.Abs(model.CurrentSpeed) > 0.1f)
+        {
+            // при езде назад повороты будут интуитивны
+            float directionFactor = Math.Sign(model.CurrentSpeed);
+           
+            model.CarAngle += _steeringValue * maxTurnSpeed * directionFactor;
+        }
+
+        float currentMoveStep = maxSpeed * model.CurrentSpeed * _deltaTime;
         model.Position.X += MathF.Sin(model.CarAngle) * currentMoveStep;
         model.Position.Z += MathF.Cos(model.CarAngle) * currentMoveStep;
 
-        // 3. PITCH (Клевок носом)
+        // Pitch - падение и поднятие носа машины при ускорении и торможнеии
         float targetPitch = 0f;
-        if (isGasPressed && model.CurrentSpeed > 0) targetPitch = -0.02f;
-        else if (isBrakePressed && model.CurrentSpeed > 0) targetPitch = 0.03f;
-        
+        if (isGasPressed && model.CurrentSpeed > 0) targetPitch = -0.03f;
+        else if (isBrakePressed && model.CurrentSpeed > 0) targetPitch = 0.02f;
         model.PitchAngle = MathHelper.Lerp(model.PitchAngle, targetPitch, _deltaTime * 5f);
 
-        // 4. ROLL (Крен)
-        float targetLean = 0f;
+        // Roll - крен
         float leanFactor = 0.025f * Math.Abs(model.CurrentSpeed);
-
-        if (kb.IsKeyDown(Keys.A) || kb.IsKeyDown(Keys.Left))
-        {
-            if (Math.Abs(model.CurrentSpeed) > 0.1f)
-                model.CarAngle += turnSpeed * Math.Sign(model.CurrentSpeed);
-                
-            targetLean = -leanFactor;
-        }
-        else if (kb.IsKeyDown(Keys.D) || kb.IsKeyDown(Keys.Right))
-        {
-            if (Math.Abs(model.CurrentSpeed) > 0.1f)
-                model.CarAngle -= turnSpeed * Math.Sign(model.CurrentSpeed);
-
-            targetLean = leanFactor;
-        }
-
-        model.LeanAngle = MathHelper.Lerp(model.LeanAngle, targetLean, returnSpeed);
+        float targetLean = -_steeringValue * leanFactor; 
+        model.LeanAngle = MathHelper.Lerp(model.LeanAngle, targetLean, _deltaTime * 5f);
     }
 
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="kb"></param>
     private void ControlCamera(KeyboardState kb)
     {
         if (kb.IsKeyDown(Keys.S)) _camera.ProcessKeyboard(CameraMovement.BACKWARD, _deltaTime);
@@ -340,6 +332,10 @@ class Lab6Window : GameWindow
         if (kb.IsKeyDown(Keys.D)) _camera.ProcessKeyboard(CameraMovement.RIGHT, _deltaTime);
     }
 
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="model"></param>
     private void UpdateCameraFirstPerson(Model model)
     {
         float distance = 0.4f;
@@ -347,12 +343,10 @@ class Lab6Window : GameWindow
         float lookDownAngle = -2.0f;
         float followSpeed = 20.0f;
         
-        // Смещение водительского места (влево от центра машины)
-        float driverSeatOffset = 0.3f; // Смещение влево
+        float driverSeatOffset = 0.3f;
         
-        // Вычисляем перпендикулярное направление для смещения влево
-        float leftOffsetX = MathF.Cos(model.CarAngle) * driverSeatOffset; // Перпендикулярно к направлению
-        float leftOffsetZ = -MathF.Sin(model.CarAngle) * driverSeatOffset; // Перпендикулярно к направлению
+        float leftOffsetX = MathF.Cos(model.CarAngle) * driverSeatOffset; 
+        float leftOffsetZ = -MathF.Sin(model.CarAngle) * driverSeatOffset; 
         
         float offsetX = MathF.Sin(model.CarAngle + MathF.PI) * distance;
         float offsetZ = MathF.Cos(model.CarAngle + MathF.PI) * distance;
@@ -364,7 +358,7 @@ class Lab6Window : GameWindow
         );
 
         _camera.Position = targetPosition;
-
+        
         float targetYaw = 90.0f - MathHelper.RadiansToDegrees(model.CarAngle);
         
         _camera.Yaw = MathHelper.Lerp(_camera.Yaw, targetYaw, followSpeed * _deltaTime);

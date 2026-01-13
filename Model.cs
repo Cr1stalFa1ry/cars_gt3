@@ -10,6 +10,7 @@ public class Model : IDisposable
     private Scene? _scene;
     public Vector3 Position;
     public float CurrentSpeed { get; set; } = 0f;
+    public float CurrentTurnSpeed { get; set; }
     public float CarAngle { get; set; } = 0f;
     public float PitchAngle { get; set; } = 0f;  
     public float LeanAngle { get; set; } = 0f;   
@@ -175,6 +176,11 @@ public class Model : IDisposable
         }
     }
 
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="m"></param>
+    /// <returns></returns>
     private Matrix4 ConvertMatrix(Assimp.Matrix4x4 m)
     {
         return new Matrix4(

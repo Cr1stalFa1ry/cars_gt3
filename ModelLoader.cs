@@ -13,10 +13,10 @@ public class ModelLoader
     {
         var scene = _importer.ImportFile(
             path, 
-            PostProcessSteps.Triangulate |              // Убеждаемся, что все геометрии представлены треугольниками
+            PostProcessSteps.Triangulate |              
             PostProcessSteps.FlipUVs |                  // Переворачиваем UV-координаты для совместимости с OpenGL
-            PostProcessSteps.GenerateSmoothNormals |    // Если модель не имеет нормалей, сгенерируем их
-            PostProcessSteps.CalculateTangentSpace      // Для PBR-текстурирования (нормаль-маппинга)
+            PostProcessSteps.GenerateSmoothNormals |    
+            PostProcessSteps.CalculateTangentSpace     
         );
 
         if (scene == null || scene.MeshCount == 0)

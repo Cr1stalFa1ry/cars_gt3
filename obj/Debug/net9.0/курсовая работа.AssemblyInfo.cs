@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("курсовая работа")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+08f3b009d82fd601113307bc594af4874055b8e9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+37a50f3799620131c4501be88281bd785ee58c90")]
 [assembly: System.Reflection.AssemblyProductAttribute("курсовая работа")]
 [assembly: System.Reflection.AssemblyTitleAttribute("курсовая работа")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

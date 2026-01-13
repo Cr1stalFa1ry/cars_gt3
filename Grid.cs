@@ -63,7 +63,6 @@ public class Grid
     {
         GL.UseProgram(_shaderProgram);
         
-        // Установка uniform-переменных
         int projLoc = GL.GetUniformLocation(_shaderProgram, "uProjection");
         int viewLoc = GL.GetUniformLocation(_shaderProgram, "uView");
         int modelLoc = GL.GetUniformLocation(_shaderProgram, "uModel");
@@ -78,9 +77,9 @@ public class Grid
         GL.DrawArrays(PrimitiveType.Lines, 0, _vertexCount);
         
         GL.Uniform3(colorLoc, 1.0f, 0.0f, 0.0f); // Красный для X
-        GL.DrawArrays(PrimitiveType.Lines, 0, 2); // Первые 2 точки - ось X
+        GL.DrawArrays(PrimitiveType.Lines, 0, 2); 
         
         GL.Uniform3(colorLoc, 0.0f, 0.0f, 1.0f); // Синий для Z
-        GL.DrawArrays(PrimitiveType.Lines, 2, 2); // Следующие 2 точки - ось Z
+        GL.DrawArrays(PrimitiveType.Lines, 2, 2); 
     }
 }
