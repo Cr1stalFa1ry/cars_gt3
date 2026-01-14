@@ -20,7 +20,7 @@ public class Camera
     public float Yaw;
     public float Pitch;
 
-    public float MovementSpeed = 20.0f;
+    public float MovementSpeed = 10.0f;
     public float MouseSensitivity = 0.05f;
 
     public Camera(Vector3 position, float yaw = -90f, float pitch = 0f)

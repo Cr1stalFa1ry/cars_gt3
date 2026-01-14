@@ -6,8 +6,10 @@ public class Model : IDisposable
     private List<Mesh> _meshes = new List<Mesh>();
     private Dictionary<string, int> _loadedTextures = new Dictionary<string, int>(); 
     private ModelLoader _modelLoader = new ModelLoader();
-    private string? _directory;
     private Scene? _scene;
+    private string? _directory;
+
+    // Поля расположения модели в пространстве
     public Vector3 Position;
     public float CurrentSpeed { get; set; } = 0f;
     public float CurrentTurnSpeed { get; set; }
@@ -48,10 +50,18 @@ public class Model : IDisposable
 
         foreach (var mesh in _scene.Meshes)
         {
+            // базовые данные меша
             var vertices = new List<float>();
             var normals = new List<float>();
             var uvs = new List<float>();
             var indices = new List<int>();
+
+            // параметры материала меша
+            Vector3 diffuseColor = new Vector3(); 
+            Vector3 specularColor = new Vector3();
+            Vector3 ambientColor = new Vector3();
+            float shininess = 0f;
+            float opacity = 1.0f;
 
             for (int i = 0; i < mesh.VertexCount; i++)
             {
@@ -99,6 +109,38 @@ public class Model : IDisposable
             {
                 var material = _scene.Materials[mesh.MaterialIndex];
 
+                // вытаскивание параметров материала
+                diffuseColor = new Vector3(
+                    material.ColorDiffuse.R, 
+                    material.ColorDiffuse.G, 
+                    material.ColorDiffuse.B
+                );
+
+                specularColor = new Vector3(
+                    material.ColorSpecular.R, 
+                    material.ColorSpecular.G, 
+                    material.ColorSpecular.B
+                );
+
+                ambientColor = new Vector3(
+                    material.ColorAmbient.R, 
+                    material.ColorAmbient.G, 
+                    material.ColorAmbient.B
+                );
+
+                shininess = material.Shininess;
+
+                if (material.HasOpacity) 
+                {
+                    opacity = material.Opacity;
+                }
+                else if (material.HasColorDiffuse) 
+                {
+                    if (material.ColorDiffuse.A < 0.99f)
+                        opacity = material.ColorDiffuse.A;
+                }
+
+                // загружаем текстуры, текстура нормалей (карты нормалей) и ORM текстура
                 if (material.HasTextureDiffuse)
                     textureId = LoadMaterialTexture(material.TextureDiffuse.FilePath);
 
@@ -111,11 +153,19 @@ public class Model : IDisposable
                     ormId = LoadMaterialTexture(texSlot.FilePath);
             }
 
+            // добавление всех данных в меш
             _meshes.Add(new Mesh(
                 vertices.ToArray(), 
                 normals.ToArray(), 
                 uvs.ToArray(), 
-                indices.ToArray(), 
+                indices.ToArray(),
+
+                diffuseColor,
+                specularColor,
+                ambientColor,
+                shininess,
+                opacity,
+
                 textureId,
                 normalId,
                 ormId
@@ -153,13 +203,13 @@ public class Model : IDisposable
         }
     }
 
-    public void Draw(int modelMatrixLocation, Matrix4 worldMatrix)
+    public void Draw(int shaderProgram, int modelMatrixLocation, Matrix4 worldMatrix)
     {
         if (_scene == null) return;
-        DrawNode(_scene.RootNode, worldMatrix, modelMatrixLocation);
+        DrawNode(_scene.RootNode, worldMatrix, modelMatrixLocation, shaderProgram);
     }
 
-    private void DrawNode(Assimp.Node node, Matrix4 parentTransform, int loc)
+    private void DrawNode(Assimp.Node node, Matrix4 parentTransform, int modelMatLoc, int shaderProgram)
     {
         Matrix4 nodeLocalTransform = ConvertMatrix(node.Transform);
         Matrix4 nodeWorldMatrix = nodeLocalTransform * parentTransform;
@@ -167,12 +217,13 @@ public class Model : IDisposable
         foreach (var meshIdx in node.MeshIndices)
         {
             var mesh = _meshes[meshIdx];
-            mesh.Draw(loc, nodeWorldMatrix);
+            
+            mesh.Draw(shaderProgram, modelMatLoc, nodeWorldMatrix);
         }
 
         foreach (var child in node.Children)
         {
-            DrawNode(child, nodeWorldMatrix, loc);
+            DrawNode(child, nodeWorldMatrix, modelMatLoc, shaderProgram);
         }
     }
 

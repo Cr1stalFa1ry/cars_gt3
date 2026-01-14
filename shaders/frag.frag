@@ -14,9 +14,10 @@ struct Material
     vec3 diffuse;
     vec3 specular;
     float shininess;
+    float opacity;
 };
 
-uniform Material material1;
+uniform Material material;
 
 struct DirLight
 {
@@ -70,22 +71,23 @@ uniform LightsInfo lights;
 
 uniform vec3 campos;
 
-vec3 CalcDirLight (DirLight light, Material material, vec3 normal, vec3 viewDir)
+vec3 CalcDirLight(DirLight light, Material material, vec3 normal, vec3 viewDir, vec3 texColor)
 {
-    vec3 lightDir = normalize (-light.direction);
-
-    float diff = max (dot(normal, lightDir), 0.0);
-
-    vec3 reflectDir = reflect (-lightDir, normal);
-    float spec = pow (max (dot (viewDir, reflectDir), 0.0), material.shininess);
+    vec3 lightDir = normalize(-light.direction);
     
-    vec3 ambient = light.ambient * material.ambient;
-    vec3 diffuse = light.diffuse * diff * material.diffuse;
+    float diff = max(dot(normal, lightDir), 0.0);
+    
+    vec3 reflectDir = reflect(-lightDir, normal);
+    float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
+    
+    vec3 ambient = light.ambient * material.ambient * texColor;
+    vec3 diffuse = light.diffuse * diff * material.diffuse * texColor;
     vec3 specular = light.specular * spec * material.specular;
+    
     return (ambient + diffuse + specular);
 }
 
-vec3 CalcPointLight(PointLight light, Material material, vec3 normal, vec3 fragPos, vec3 viewDir)
+vec3 CalcPointLight(PointLight light, Material material, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 texColor)
 {
     vec3 lightDir = normalize(light.position - fragPos);
     
@@ -97,8 +99,8 @@ vec3 CalcPointLight(PointLight light, Material material, vec3 normal, vec3 fragP
     float distance = length(light.position - fragPos);
     float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
     
-    vec3 ambient = light.ambient * material.ambient;
-    vec3 diffuse = light.diffuse * diff * material.diffuse;
+    vec3 ambient = light.ambient * material.ambient * texColor;
+    vec3 diffuse = light.diffuse * diff * material.diffuse * texColor;
     vec3 specular = light.specular * spec * material.specular;
     
     ambient *= attenuation;
@@ -107,7 +109,7 @@ vec3 CalcPointLight(PointLight light, Material material, vec3 normal, vec3 fragP
     return (ambient + diffuse + specular);
 }
 
-vec3 CalcSpotLight (SpotLight light, Material material, vec3 normal, vec3 fragPos, vec3 viewDir)
+vec3 CalcSpotLight (SpotLight light, Material material, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 texColor)
 {
     vec3 lightDir = normalize (light.position - fragPos);
     vec3 result;
@@ -116,10 +118,10 @@ vec3 CalcSpotLight (SpotLight light, Material material, vec3 normal, vec3 fragPo
     
     if ( theta > light.cutOff )
     {
-        vec3 ambient = light.ambient * material.ambient;
+        vec3 ambient = light.ambient * material.ambient * texColor;
         vec3 norm = normalize(normal);
         float diff = max (dot(norm, lightDir), 0.0);
-        vec3 diffuse = light.diffuse * diff * material.diffuse;
+        vec3 diffuse = light.diffuse * diff * material.diffuse * texColor;
     
         vec3 viewDir = normalize(campos - fragPos);
         vec3 reflectDir = reflect (-lightDir, norm);
@@ -136,32 +138,31 @@ vec3 CalcSpotLight (SpotLight light, Material material, vec3 normal, vec3 fragPo
 
     else
     {
-        result = light.ambient * material.ambient;
+        result = light.ambient * material.ambient * texColor;
     }
 
     return result;
 }
 
-
 void main()
 {
     vec4 texColor = texture(uTexture, TexCoord);
-    if(texColor.a < 0.1 )
+    float alpha = texColor.a * material.opacity;
+    
+    if(alpha < 0.1)
         discard;
 
     vec3 norm = normalize(normal);
 
     vec3 viewDir = normalize(campos - f_pos);
 
-    Material material = material1;
-
-    vec3 result = CalcDirLight(lights.dirLight, material, norm, viewDir);
+    vec3 result = CalcDirLight(lights.dirLight, material, norm, viewDir, texColor.rgb);
 
     for(int i = 0; i < lights.numPLights; i++)
-        result += CalcPointLight(lights.pointLights[i], material, norm, f_pos, viewDir);
+        result += CalcPointLight(lights.pointLights[i], material, norm, f_pos, viewDir, texColor.rgb);
 
     for(int i = 0; i < lights.numSLights; i++)
-        result += CalcSpotLight(lights.spotLights[i], material, norm, f_pos, viewDir);
+        result += CalcSpotLight(lights.spotLights[i], material, norm, f_pos, viewDir, texColor.rgb);
 
-    FragColor = vec4(result * texColor.rgb, texColor.a) ;
+    FragColor = vec4(result, alpha);
 }

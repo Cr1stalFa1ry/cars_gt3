@@ -89,11 +89,11 @@ class Lab6Window : GameWindow
             var sw = Stopwatch.StartNew();
             //_model1 = Model.CreateModel(path_to_ferrari_296);
             // _model2 = Model.CreateModel(path_to_toyota_gr_supra);
-            _model3 = Model.CreateModel(path_to_ford_mustang, -5.0f, -9.0f, -5.0f);
+            //_model3 = Model.CreateModel(path_to_ford_mustang, -5.0f, -9.0f, -5.0f);
             // _model3 = Model.CreateModel(path_to_mercedes_clk, -5.0f, -9.0f, -5.0f);
             //_model3 = Model.CreateModel(path_to_mercedes_clk, -5.0f, -9.0f, -5.0f);
             //_model3 = Model.CreateModel(path_to_corvette_c8, -5.0f, -9.0f, -5.0f);
-            _model4 = Model.CreateModel(path_to_toyota_gr_supra, 5.0f, -9.0f, -5.0f);
+            //_model4 = Model.CreateModel(path_to_toyota_gr_supra, 5.0f, -9.0f, -5.0f);
             _model5 = Model.CreateModel(path_to_ferrari_296, 0.0f, -9.0f, -5.0f);
 
             sw.Stop();
@@ -144,6 +144,10 @@ class Lab6Window : GameWindow
 
         GL.UniformMatrix4(_locProjectionMat, false, ref _projectionMat);
         GL.UniformMatrix4(_locViewMat, false, ref _viewMat);
+        
+        // позиция камеры
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "campos"), 
+            _camera.Position[0], _camera.Position[1], _camera.Position[2]);
 
         InitLights();
 
@@ -158,7 +162,7 @@ class Lab6Window : GameWindow
                 * Matrix4.CreateRotationY(_model5.CarAngle)   
                 * Matrix4.CreateTranslation(_model5.Position.X, _model5.Position.Y + engineVibration, _model5.Position.Z);
 
-            _model5.Draw(_locModelMat, matFerrari);
+            _model5.Draw(_shaderProgram, _locModelMat, matFerrari);
         }
 
         if (_model4 != null)
@@ -169,7 +173,7 @@ class Lab6Window : GameWindow
                 * Matrix4.CreateRotationY(_model4.CarAngle)
                 * Matrix4.CreateTranslation(_model4.Position.X, _model4.Position.Y + engineVibration, _model4.Position.Z);
 
-            _model4.Draw(_locModelMat, matSupra);
+            _model4.Draw(_shaderProgram, _locModelMat, matSupra);
         }
 
         if (_model3 != null)
@@ -181,7 +185,7 @@ class Lab6Window : GameWindow
                 * Matrix4.CreateRotationY(_model3.CarAngle)
                 * Matrix4.CreateTranslation(_model3.Position.X, _model3.Position.Y + engineVibration, _model3.Position.Z);
 
-            _model3.Draw(_locModelMat, matMustang);
+            _model3.Draw(_shaderProgram, _locModelMat, matMustang);
         }
 
         SwapBuffers();
@@ -215,7 +219,7 @@ class Lab6Window : GameWindow
                 if (_model5 != null) 
                 {
                     ControlObject(kb, _model5); //  Ferrari
-                    UpdateCameraFirstPerson(_model5);
+                    //UpdateCameraFirstPerson(_model5);
                 }
                 break;
             case 1:
@@ -367,16 +371,6 @@ class Lab6Window : GameWindow
 
     private void InitLights()
     {        
-        // просто материал
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "material1.ambient"), new Vector3(0.05375f, 0.05f, 0.06625f));
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "material1.diffuse"), new Vector3(0.18275f, 0.17f, 0.22525f));
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "material1.specular"), new Vector3(0.332741f, 0.328634f, 0.346435f));
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "material1.shininess"), 128f * 0.3f);
-
-        // позиция камеры
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "campos"), 
-            _camera.Position[0], _camera.Position[1], _camera.Position[2]);
-
         // Directional Light
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.direction"), 0.3f, 0.6f, 0.2f);
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "dirLight.ambient"), 0.8f, 0.8f, 0.8f); 
@@ -389,10 +383,10 @@ class Lab6Window : GameWindow
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].position"), 
             _pointLightXPosition, _pointLightYPosition, _pointLightZPosition);
         GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].constant"), 1.0f);
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].linear"), 0.045f);     
-        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].quadratic"), 0.016f); 
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].linear"), 0.09f);     
+        GL.Uniform1(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].quadratic"), 0.032f); 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].ambient"), 0.5f, 0.5f, 0.5f); 
-        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].diffuse"), 4.0f, 4.0f, 4.0f);  
+        GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].diffuse"), 1.0f, 1.0f, 1.0f);  
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[0].specular"), 1.5f, 1.5f, 1.5f); 
 
         GL.Uniform3(GL.GetUniformLocation(_shaderProgram, "lights.pointLights[1].position"), 0.0f, -5.0f, 5.0f);

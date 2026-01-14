@@ -3,33 +3,63 @@ using OpenTK.Mathematics;
 
 public class Mesh : IDisposable
 {
+    // Основа по отрисовке меша
     private int _vao;
     private int _vboVertices;
     private int _vboNormals;
     private int _vboUvs;
     private int _ebo;
     private int _indexCount;
+
+    // 
     private int _textureId; 
     private int _normalMapId;    // Normal
     private int _ormMapId; // AO + Metallic + Roughness
 
-    public Vector3 Center { get; private set; }
-    public Mesh(float[] vertices, float[] normals, float[] uvs, int[] indices, int textureId, int normalMapId = 0, int ormMapId = 0)
+    // Параметры материала
+    private Vector3 _diffuseColor; 
+    private Vector3 _specularColor;
+    private Vector3 _ambientColor;
+    private float _shininess;
+    private float _opacity;
+
+    //public Vector3 Center { get; private set; }
+    // float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue; 
+    // float maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue; 
+    // for (int i = 0; i < vertices.Length; i += 3) 
+    // { 
+    //     minX = Math.Min(minX, vertices[i]); 
+    //     minY = Math.Min(minY, vertices[i+1]); 
+    //     minZ = Math.Min(minZ, vertices[i+2]); 
+    //     maxX = Math.Max(maxX, vertices[i]); 
+    //     maxY = Math.Max(maxY, vertices[i+1]); 
+    //     maxZ = Math.Max(maxZ, vertices[i+2]); 
+    // } 
+    // Center = new Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
+    public Mesh(
+        float[] vertices, 
+        float[] normals, 
+        float[] uvs, 
+        int[] indices, 
+        
+        Vector3 diffuseColor,
+        Vector3 specularColor,
+        Vector3 ambientColor,
+        float shininess,
+        float opacity,
+        
+        int textureId, 
+        int normalMapId = 0, 
+        int ormMapId = 0)
     {
-        float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue; 
-        float maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue; 
-        for (int i = 0; i < vertices.Length; i += 3) 
-        { 
-            minX = Math.Min(minX, vertices[i]); 
-            minY = Math.Min(minY, vertices[i+1]); 
-            minZ = Math.Min(minZ, vertices[i+2]); 
-            maxX = Math.Max(maxX, vertices[i]); 
-            maxY = Math.Max(maxY, vertices[i+1]); 
-            maxZ = Math.Max(maxZ, vertices[i+2]); 
-        } 
-        Center = new Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
-       
         _indexCount = indices.Length;
+
+        _diffuseColor = diffuseColor;
+        _specularColor = specularColor;
+        _ambientColor = ambientColor;
+        _shininess = shininess;
+        _opacity = opacity;
+
         _textureId = textureId;
         _normalMapId = normalMapId;
         _ormMapId = ormMapId;
@@ -62,11 +92,17 @@ public class Mesh : IDisposable
         GL.BindVertexArray(0);
     }
 
-    public void Draw(int modelMatrixLocation, Matrix4 modelMat)
+    public void Draw(int shaderProgram, int modelMatrixLocation, Matrix4 modelMat)
     {
         GL.UniformMatrix4(modelMatrixLocation, false, ref modelMat);
 
         GL.BindVertexArray(_vao);
+
+        GL.Uniform3(GL.GetUniformLocation(shaderProgram, "material.ambient"), _ambientColor);
+        GL.Uniform3(GL.GetUniformLocation(shaderProgram, "material.diffuse"), _diffuseColor);
+        GL.Uniform3(GL.GetUniformLocation(shaderProgram, "material.specular"), _specularColor);
+        GL.Uniform1(GL.GetUniformLocation(shaderProgram, "material.shininess"), 128f * 0.5f);
+        GL.Uniform1(GL.GetUniformLocation(shaderProgram, "material.opacity"), _opacity);
         
         GL.ActiveTexture(TextureUnit.Texture0);
         GL.BindTexture(TextureTarget.Texture2D, _textureId);
